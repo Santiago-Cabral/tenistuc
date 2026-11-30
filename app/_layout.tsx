@@ -25,6 +25,7 @@ import { AppAlertHost } from "../src/services/appAlert";
 import { ensureNotificationPermission } from "../src/notifications/notificationService";
 import { watchWebSessionLoss } from "../src/services/webSessionNotice";
 import InstallPrompt from "../src/components/pwa/InstallPrompt";
+import PullToRefresh from "../src/components/pwa/PullToRefresh";
 
 export default function RootLayout() {
     const { initialize, initialized, session, profile } = useAuthStore();
@@ -132,6 +133,7 @@ function AppShell() {
             <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="tutorial" options={{ headerShown: false }} />
             </Stack>
+            <PullToRefresh />
             <AppAlertHost />
             <InstallPrompt />
         </>
