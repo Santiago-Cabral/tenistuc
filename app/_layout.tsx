@@ -66,8 +66,8 @@ export default function RootLayout() {
 
         const seg0 = segments[0] as string | undefined;
 
-        // El link del mail de recuperación crea la sesión en esta pantalla: no redirigir
-        if (seg0 === "reset-password") return;
+        // El link del mail de recuperación crea la sesión en estas pantallas: no redirigir
+        if (seg0 === "reset-password" || seg0 === "change-password") return;
 
         const inAuthScreens =
             seg0 === "login" ||

@@ -52,26 +52,29 @@ export default function ResetPasswordScreen() {
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        if (!url || handled.current) return;
+        if (handled.current) return;
+
+        const parsed = url ? Linking.parse(url) : { queryParams: {} };
+        const values = readParams({
+            ...(parsed.queryParams ?? {}),
+            ...searchParams,
+        } as RawParams);
+
+        const hash = url?.includes('#') ? url.split('#')[1] ?? '' : '';
+        const hashParams = new URLSearchParams(hash);
+        const accessToken = cleanToken(hashParams.get('access_token') ?? undefined);
+        const refreshToken = cleanToken(hashParams.get('refresh_token') ?? undefined);
+        const error =
+            values.error ??
+            hashParams.get('error_description') ??
+            hashParams.get('error');
+
+        if (!values.code && !values.tokenHash && !(accessToken && refreshToken) && !error) return;
+
         handled.current = true;
 
         const run = async () => {
             try {
-                const parsed = Linking.parse(url);
-                const values = readParams({
-                    ...(parsed.queryParams ?? {}),
-                    ...searchParams,
-                } as RawParams);
-
-                const hash = url.includes('#') ? url.split('#')[1] : '';
-                const hashParams = new URLSearchParams(hash);
-                const accessToken = cleanToken(hashParams.get('access_token') ?? undefined);
-                const refreshToken = cleanToken(hashParams.get('refresh_token') ?? undefined);
-                const error =
-                    values.error ??
-                    hashParams.get('error_description') ??
-                    hashParams.get('error');
-
                 if (error) { setLinkError(true); return; }
 
                 if (values.code) {
@@ -137,6 +140,7 @@ export default function ResetPasswordScreen() {
         return (
             <SafeAreaView style={styles.center}>
                 <ActivityIndicator color={Colors.primary} />
+                <Text style={styles.subtitle}>Procesando el enlace...</Text>
             </SafeAreaView>
         );
     }
