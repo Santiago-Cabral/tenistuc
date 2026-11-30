@@ -9,7 +9,7 @@ import { useNotificationContentStyle } from '../hooks/useNotificationContentStyl
 import type { INotificationContent } from '../types';
 
 export const Content = memo<INotificationContent>(({ style }) => {
-    const { layout, notification, isVisible, drop, expand, reveal, dragY, dismiss } =
+    const { layout, notification, isVisible, drop, expand, reveal, dragY, dismiss, cardColor, shadowColor } =
         useDynamicNotifications();
 
     const animated = useNotificationContentStyle({
@@ -39,6 +39,8 @@ export const Content = memo<INotificationContent>(({ style }) => {
                         width: layout.cardWidth,
                         height: layout.cardHeight,
                         borderRadius: layout.cardRadius,
+                        backgroundColor: cardColor,
+                        ...({ boxShadow: `0 10px 24px ${shadowColor}` } as any),
                     },
                     animated,
                     style,
