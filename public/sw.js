@@ -1,4 +1,4 @@
-const CACHE = 'tenistuc-shell-v5';
+const CACHE = 'tenistuc-shell-v7';
 const SHELL = [
   '/',
   '/index.html',
@@ -43,14 +43,30 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  const isAsset = /\.(js|css|png|jpg|jpeg|webp|svg|ico|ttf|woff2?)$/i.test(url.pathname) || url.pathname.startsWith('/_expo/');
+  const isScriptOrStyle = /\.(js|css)$/i.test(url.pathname) || url.pathname.startsWith('/_expo/');
+  if (isScriptOrStyle) {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            event.waitUntil(caches.open(CACHE).then((cache) => cache.put(event.request, copy)));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
+  const isAsset = /\.(png|jpg|jpeg|webp|svg|ico|ttf|woff2?)$/i.test(url.pathname);
   if (!isAsset) return;
 
   event.respondWith(
     caches.match(event.request).then((hit) => hit || fetch(event.request).then((response) => {
       if (response.ok) {
         const copy = response.clone();
-        caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        event.waitUntil(caches.open(CACHE).then((cache) => cache.put(event.request, copy)));
       }
       return response;
     }))
