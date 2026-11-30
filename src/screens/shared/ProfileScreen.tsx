@@ -228,6 +228,21 @@ export default function ProfileScreen() {
                     )}
 
                     <TouchableOpacity
+                        onPress={() => router.push('/change-password' as any)}
+                        activeOpacity={0.7}
+                        style={styles.tutorialCard}
+                    >
+                        <View style={styles.betaIconWrap}>
+                            <Ionicons name="key-outline" size={18} color={Colors.primary} />
+                        </View>
+                        <View style={styles.betaTextCol}>
+                            <Text style={styles.betaTitle}>Cambiar contraseña</Text>
+                            <Text style={styles.betaSub}>Actualizá la contraseña de tu cuenta</Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={16} color={Colors.onSurfaceVariant} />
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
                         onPress={() => router.push('/tutorial')}
                         activeOpacity={0.7}
                         style={styles.tutorialCard}

@@ -150,6 +150,13 @@ export default function OrganizerProfileScreen() {
                 </View>
 
                 <Button
+                    label="Cambiar contraseña"
+                    variant="secondary"
+                    style={styles.signOutBtn}
+                    onPress={() => router.push('/change-password' as any)}
+                />
+
+                <Button
                     label="Cerrar sesión"
                     variant="secondary"
                     style={styles.signOutBtn}

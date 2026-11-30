@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Typography, Radius, Shadow } from '../../src/theme';
 import { useAuthStore } from '../../src/stores/authStore';
 import { showAlert } from '../../src/services/appAlert';
-import { Avatar } from '../../src/components/ui';
+import { Avatar, Button } from '../../src/components/ui';
 import { AdminHeader, Card, Chip } from '../../src/screens/admin/AdminUi';
 
 export default function AdminAccount() {
@@ -64,6 +64,13 @@ export default function AdminAccount() {
                     </Text>
                 </View>
 
+                <Button
+                    label="Cambiar contraseña"
+                    variant="secondary"
+                    style={styles.passwordBtn}
+                    onPress={() => router.push('/change-password' as any)}
+                />
+
                 <TouchableOpacity style={styles.logout} onPress={handleLogout} activeOpacity={0.85}>
                     <Ionicons name="log-out-outline" size={20} color={Colors.error} />
                     <Text style={styles.logoutText}>Cerrar sesión</Text>
@@ -111,6 +118,7 @@ const styles = StyleSheet.create({
         padding: Spacing.lg,
     },
     noMessagesText: { ...Typography.bodySm, color: Colors.onSecondaryContainer, flex: 1 },
+    passwordBtn: { marginTop: Spacing.sm },
     logout: {
         flexDirection: 'row',
         alignItems: 'center',
