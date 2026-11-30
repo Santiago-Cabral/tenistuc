@@ -9,7 +9,7 @@ import { Colors, Typography, Spacing } from '../src/theme/index';
 import { Button, InputField } from '../src/components/ui/index';
 import { supabase } from '../src/lib/supabase';
 
-const WEB_CHANGE_PASSWORD_REDIRECT = 'https://tenis.tucuplay.com/change-password';
+const WEB_RESET_PASSWORD_REDIRECT = 'https://tenis.tucuplay.com/reset-password';
 
 export default function ForgotPasswordScreen() {
     const router = useRouter();
@@ -22,7 +22,7 @@ export default function ForgotPasswordScreen() {
         setLoading(true);
         try {
             const redirectTo = Platform.OS === 'web'
-                ? WEB_CHANGE_PASSWORD_REDIRECT
+                ? WEB_RESET_PASSWORD_REDIRECT
                 : 'tenistuc://reset-password';
 
             const { error } = await supabase.auth.resetPasswordForEmail(email, {
