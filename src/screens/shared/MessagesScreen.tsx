@@ -9,7 +9,9 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Typography, Spacing, Radius } from '../../theme/index';
 import { Avatar } from '../../components/ui/Avatar';
+import { Button } from '../../components/ui';
 import { SkeletonList } from '../../components/ui/Skeleton';
+import { showAlert } from '../../services/appAlert';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../stores/authStore';
 import { isActuallyOnline } from '../../services/presenceService';
@@ -21,6 +23,7 @@ interface Conversation {
     last_message: string;
     last_message_at: string;
     isDoubles: boolean;
+    archivedBy: string[];
 }
 
 // Una conversación se considera "reciente" si tuvo actividad en las últimas 24hs
@@ -35,13 +38,14 @@ export default function MessagesScreen() {
     const [conversations, setConversations] = useState<Conversation[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const [showArchived, setShowArchived] = useState(false);
 
     const loadConversations = useCallback(async () => {
         if (!profile) return;
         const { data, error } = await supabase
             .from('conversations')
             .select(`
-                id, last_message, last_message_at, kind,
+                id, last_message, last_message_at, kind, archived_by,
                 p1:profiles!conversations_participant1_id_fkey(id, full_name, avatar_url, is_online, last_seen),
                 p2:profiles!conversations_participant2_id_fkey(id, full_name, avatar_url, is_online, last_seen)
             `)
@@ -58,6 +62,7 @@ export default function MessagesScreen() {
                     last_message: c.last_message ?? '',
                     last_message_at: c.last_message_at,
                     isDoubles: c.kind === 'doubles',
+                    archivedBy: Array.isArray(c.archived_by) ? c.archived_by : [],
                 };
             }));
         }
@@ -109,6 +114,42 @@ export default function MessagesScreen() {
         loadConversations();
     };
 
+    const isArchived = useCallback((c: Conversation) => !!profile && c.archivedBy.includes(profile.id), [profile]);
+
+    const toggleArchive = useCallback(async (conversation: Conversation) => {
+        if (!profile) return;
+        const currentlyArchived = conversation.archivedBy.includes(profile.id);
+        const nextArchivedBy = currentlyArchived
+            ? conversation.archivedBy.filter((id) => id !== profile.id)
+            : [...conversation.archivedBy, profile.id];
+
+        setConversations((prev) => prev.map((c) => c.id === conversation.id ? { ...c, archivedBy: nextArchivedBy } : c));
+
+        const { error } = await supabase
+            .from('conversations')
+            .update({ archived_by: nextArchivedBy })
+            .eq('id', conversation.id);
+
+        if (error) {
+            setConversations((prev) => prev.map((c) => c.id === conversation.id ? conversation : c));
+            showAlert('No se pudo archivar', 'Intentá de nuevo en unos segundos.');
+        }
+    }, [profile]);
+
+    const confirmArchive = useCallback((conversation: Conversation) => {
+        const archived = isArchived(conversation);
+        showAlert(
+            archived ? 'Desarchivar chat' : 'Archivar chat',
+            archived
+                ? `¿Querés volver a mostrar el chat con ${conversation.other_user?.full_name ?? 'este usuario'}?`
+                : `¿Querés archivar el chat con ${conversation.other_user?.full_name ?? 'este usuario'}?`,
+            [
+                { text: 'Cancelar', style: 'cancel' },
+                { text: archived ? 'Desarchivar' : 'Archivar', onPress: () => { void toggleArchive(conversation); } },
+            ],
+        );
+    }, [isArchived, toggleArchive]);
+
     const formatTime = (iso: string) => {
         if (!iso) return '';
         const d = new Date(iso);
@@ -118,24 +159,51 @@ export default function MessagesScreen() {
         return ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][d.getDay()];
     };
 
-    const recentCount = conversations.filter((c) => isRecent(c.last_message_at)).length;
+    const visibleConversations = conversations.filter((c) => showArchived ? isArchived(c) : !isArchived(c));
+    const archivedCount = conversations.filter(isArchived).length;
+    const recentCount = conversations.filter((c) => !isArchived(c) && isRecent(c.last_message_at)).length;
 
     return (
         <SafeAreaView style={styles.safe} edges={['top']}>
             <View style={styles.header}>
-                <Text style={styles.title}>Mensajes</Text>
-                {recentCount > 0 && (
-                    <View style={styles.newBadge}>
-                        <Text style={styles.newBadgeText}>{recentCount} HOY</Text>
-                    </View>
-                )}
+                <View style={styles.headerLeft}>
+                    <Text style={styles.title}>{showArchived ? 'Archivados' : 'Mensajes'}</Text>
+                    {!showArchived && recentCount > 0 && (
+                        <View style={styles.newBadge}>
+                            <Text style={styles.newBadgeText}>{recentCount} HOY</Text>
+                        </View>
+                    )}
+                </View>
+                <View style={styles.headerActions}>
+                    <TouchableOpacity
+                        onPress={() => router.push('/athleteTabs/rivals' as any)}
+                        style={[styles.headerIconBtn, styles.inviteBtn]}
+                        activeOpacity={0.8}
+                        accessibilityLabel="Invitar a chatear"
+                    >
+                        <Ionicons name="person-add-outline" size={22} color={Colors.onPrimary} />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        onPress={() => setShowArchived((v) => !v)}
+                        style={styles.headerIconBtn}
+                        activeOpacity={0.8}
+                        accessibilityLabel={showArchived ? 'Ver mensajes' : 'Ver archivados'}
+                    >
+                        <Ionicons name={showArchived ? 'chatbubbles-outline' : 'archive-outline'} size={22} color={Colors.primary} />
+                        {!showArchived && archivedCount > 0 && (
+                            <View style={styles.archiveBadge}>
+                                <Text style={styles.archiveBadgeText}>{archivedCount}</Text>
+                            </View>
+                        )}
+                    </TouchableOpacity>
+                </View>
             </View>
 
             {loading ? (
                 <SkeletonList count={6} variant="row" />
             ) : (
                 <FlatList
-                    data={conversations}
+                    data={visibleConversations}
                     keyExtractor={(c) => c.id}
                     showsVerticalScrollIndicator={false}
                     refreshControl={(
@@ -150,12 +218,15 @@ export default function MessagesScreen() {
                             style={[
                                 styles.convRow,
                                 index === 0 && styles.convRowHighlight,
+                                isArchived(c) && styles.convRowArchived,
                             ]}
                             onPress={() => router.push(`/chat/${c.id}` as any)}
+                            onLongPress={() => confirmArchive(c)}
+                            delayLongPress={350}
                             activeOpacity={0.85}
                         >
                             <View>
-                                {index === 0 && <View style={styles.activeLine} />}
+                                {index === 0 && !showArchived && <View style={styles.activeLine} />}
                                 <Avatar uri={c.other_user?.avatar_url} size={54} online={isActuallyOnline(c.other_user)} />
                             </View>
                             <View style={styles.convInfo}>
@@ -178,11 +249,21 @@ export default function MessagesScreen() {
                     contentContainerStyle={{ paddingBottom: 100 }}
                     ListEmptyComponent={
                         <View style={styles.empty}>
-                            <Ionicons name="chatbubbles-outline" size={48} color={Colors.onSurfaceVariant} />
-                            <Text style={styles.emptyTitle}>Sin conversaciones</Text>
+                            <Ionicons name={showArchived ? 'archive-outline' : 'chatbubbles-outline'} size={48} color={Colors.onSurfaceVariant} />
+                            <Text style={styles.emptyTitle}>{showArchived ? 'Sin chats archivados' : 'Sin conversaciones'}</Text>
                             <Text style={styles.emptySubtitle}>
-                                Desafiá a un rival para empezar a chatear.
+                                {showArchived
+                                    ? 'Mantené apretado un chat para archivarlo.'
+                                    : 'Invitá a un rival a chatear para empezar una conversación.'}
                             </Text>
+                            {!showArchived && (
+                                <View style={styles.emptyAction}>
+                                    <Button
+                                        label="Invitar a chatear"
+                                        onPress={() => router.push('/athleteTabs/rivals' as any)}
+                                    />
+                                </View>
+                            )}
                         </View>
                     }
                 />
@@ -201,7 +282,36 @@ const styles = StyleSheet.create({
         paddingBottom: Spacing.lg,
         gap: Spacing.md,
     },
-    title: { ...Typography.headlineLg, color: Colors.onSurface, flex: 1 },
+    headerLeft: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: Spacing.md,
+    },
+    title: { ...Typography.headlineLg, color: Colors.onSurface },
+    headerActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+    headerIconBtn: {
+        width: 40,
+        height: 40,
+        borderRadius: Radius.full,
+        backgroundColor: Colors.primaryContainer,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    inviteBtn: { backgroundColor: Colors.primary },
+    archiveBadge: {
+        position: 'absolute',
+        top: -2,
+        right: -2,
+        minWidth: 16,
+        height: 16,
+        borderRadius: 8,
+        backgroundColor: Colors.primary,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 3,
+    },
+    archiveBadgeText: { ...Typography.labelSm, fontSize: 9, color: Colors.onPrimary, fontFamily: 'PlusJakartaSans_700Bold' },
     loaderContainer: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     newBadge: {
         backgroundColor: Colors.primaryContainer,
@@ -219,6 +329,7 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.surface,
     },
     convRowHighlight: { backgroundColor: Colors.surfaceContainerLow },
+    convRowArchived: { opacity: 0.88 },
     activeLine: {
         position: 'absolute',
         left: -4,
@@ -247,4 +358,5 @@ const styles = StyleSheet.create({
     empty: { alignItems: 'center', paddingTop: 80, paddingHorizontal: Spacing.xxxl, gap: Spacing.md },
     emptyTitle: { ...Typography.headlineSm, color: Colors.onSurface },
     emptySubtitle: { ...Typography.bodyMd, color: Colors.onSurfaceVariant, textAlign: 'center' },
+    emptyAction: { marginTop: Spacing.sm, width: '100%', maxWidth: 240 },
 });

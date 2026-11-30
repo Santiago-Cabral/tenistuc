@@ -16,6 +16,7 @@ import {
     AGE_CATEGORIES, AGE_CATEGORY_LABELS, ageCategoryLabel, type AgeCategory,
 } from '../../constants/ageCategories';
 import { isActuallyOnline } from '../../services/presenceService';
+import { matchesService } from '../../services/matchService';
 import { useDoubles } from '../../hooks/useDoubles';
 import { inviteToDoubles, leaveDoublesTeam, type DoublesTeam } from '../../services/doublesService';
 import CreateChallengeModal from '../../components/challenges/CreateChallengeModal';
@@ -91,6 +92,7 @@ export default function RivalsScreen() {
     const [modalVisible, setModalVisible] = useState(false);
     const [notifying, setNotifying] = useState(false);
     const [invitingRivalId, setInvitingRivalId] = useState<string | null>(null);
+    const [openingChatId, setOpeningChatId] = useState<string | null>(null);
 
     const loadRivals = useCallback(async () => {
         if (!profile) return;
@@ -233,6 +235,19 @@ export default function RivalsScreen() {
                 { text: 'OK' },
             ].filter(Boolean) as any
         );
+    };
+
+    const handleInviteChat = async (rival: Rival) => {
+        if (!profile || openingChatId) return;
+        setOpeningChatId(rival.id);
+        try {
+            const convId = await matchesService.getOrCreateConversation(profile.id, rival.id);
+            if (convId) router.push(`/chat/${convId}` as any);
+        } catch (e: any) {
+            showAlert('No se pudo abrir el chat', e.message ?? 'Intentá de nuevo.');
+        } finally {
+            setOpeningChatId(null);
+        }
     };
 
     const handleInviteDoubles = (rival: Rival) => {
@@ -456,15 +471,28 @@ export default function RivalsScreen() {
                                     </View>
                                 </TouchableOpacity>
 
-                                <TouchableOpacity
-                                    style={styles.challengeBtn}
-                                    onPress={() => openChallengeModal(rival)}
-                                    disabled={notifying}
-                                    activeOpacity={0.85}
-                                >
-                                    <Ionicons name="flash" size={16} color={Colors.onPrimary} />
-                                    <Text style={styles.challengeBtnText}>DESAFIAR</Text>
-                                </TouchableOpacity>
+                                <View style={styles.actionRow}>
+                                    <TouchableOpacity
+                                        style={[styles.challengeBtn, styles.actionBtnHalf]}
+                                        onPress={() => openChallengeModal(rival)}
+                                        disabled={notifying || openingChatId !== null}
+                                        activeOpacity={0.85}
+                                    >
+                                        <Ionicons name="flash" size={16} color={Colors.onPrimary} />
+                                        <Text style={styles.challengeBtnText}>DESAFIAR</Text>
+                                    </TouchableOpacity>
+                                    <TouchableOpacity
+                                        style={[styles.inviteBtn, styles.actionBtnHalf]}
+                                        onPress={() => { void handleInviteChat(rival); }}
+                                        disabled={notifying || openingChatId !== null}
+                                        activeOpacity={0.85}
+                                    >
+                                        <Ionicons name="chatbubble-outline" size={16} color={Colors.primary} />
+                                        <Text style={styles.inviteBtnText}>
+                                            {openingChatId === rival.id ? 'ABRIENDO...' : 'MENSAJE'}
+                                        </Text>
+                                    </TouchableOpacity>
+                                </View>
 
                                 <TouchableOpacity
                                     style={[
@@ -623,6 +651,8 @@ const styles = StyleSheet.create({
     badgeRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginTop: 2 },
     diffText: { fontFamily: 'Lexend_600SemiBold', fontSize: 12 },
 
+    actionRow: { flexDirection: 'row', gap: Spacing.sm },
+    actionBtnHalf: { flex: 1 },
     challengeBtn: {
         flexDirection: 'row',
         alignItems: 'center',

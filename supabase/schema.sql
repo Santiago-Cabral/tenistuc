@@ -112,6 +112,7 @@ create table if not exists public.conversations (
     last_message     text,
     last_message_at  timestamptz not null default now(),
     created_at       timestamptz not null default now(),
+    archived_by      uuid[] not null default '{}'::uuid[],
     -- evita conversación duplicada entre los mismos dos usuarios
     constraint conversations_unique_pair unique (participant1_id, participant2_id),
     constraint conversations_participants_distinct check (participant1_id <> participant2_id)
