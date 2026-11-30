@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import { supabase } from '../../src/lib/supabase';
+import { authErrorMessage, supabase } from '../../src/lib/supabase';
 import { useAuthStore, type UserRole } from '../../src/stores/authStore';
 import { Colors, Typography, Spacing, Radius } from '../../src/theme/index';
 
@@ -26,7 +26,7 @@ export default function AuthCallbackScreen() {
             );
             const providerError = params.get('error_description') ?? params.get('error');
             if (providerError) {
-                setError(providerError);
+                setError(authErrorMessage(providerError, 'No se pudo completar el inicio de sesión'));
                 return;
             }
         }
@@ -62,7 +62,7 @@ export default function AuthCallbackScreen() {
                 router.replace((role ? ROLE_ROUTE[role] : '/') as any);
             } catch (e: any) {
                 clearInterval(timer);
-                setError(e?.message ?? 'No se pudo completar el inicio de sesión');
+                setError(authErrorMessage(e, 'No se pudo completar el inicio de sesión'));
             }
         }, 250);
 

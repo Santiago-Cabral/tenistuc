@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { supabase } from '../../src/lib/supabase';
+import { authErrorMessage, supabase } from '../../src/lib/supabase';
 import { Colors, Typography, Spacing, Radius } from '../../src/theme/index';
 
 // Pantalla de retorno del OAuth (Google/Apple).
@@ -37,7 +37,7 @@ export default function AuthCallbackScreen() {
             const providerError =
                 pick(params.error_description) ?? pick(params.error);
             if (providerError) {
-                setError(providerError);
+                setError(authErrorMessage(providerError, 'No se pudo completar el inicio de sesión'));
                 return;
             }
 
@@ -56,7 +56,7 @@ export default function AuthCallbackScreen() {
                     router.replace('/');
                     return;
                 }
-                setError(exchangeError.message);
+                setError(authErrorMessage(exchangeError, 'No se pudo completar el inicio de sesión'));
                 return;
             }
 

@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Colors, Typography, Spacing } from '../src/theme/index';
 import { Button, InputField } from '../src/components/ui/index';
-import { supabase } from '../src/lib/supabase';
+import { authErrorMessage, supabase } from '../src/lib/supabase';
 
 const WEB_RESET_PASSWORD_REDIRECT = 'https://tenis.tucuplay.com/reset-password';
 
@@ -31,7 +31,7 @@ export default function ForgotPasswordScreen() {
             if (error) throw error;
             setSent(true);
         } catch (e: any) {
-            showAlert('Error', e.message ?? 'No se pudo enviar el email');
+            showAlert('Error', authErrorMessage(e, 'No se pudo enviar el email'));
         } finally {
             setLoading(false);
         }

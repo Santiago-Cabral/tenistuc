@@ -8,7 +8,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { showAlert } from '../src/services/appAlert';
 import { Colors, Typography, Spacing } from '../src/theme/index';
 import { Button, InputField } from '../src/components/ui/index';
-import { supabase } from '../src/lib/supabase';
+import { authErrorMessage, supabase } from '../src/lib/supabase';
 
 type RawParams = Record<string, string | string[] | undefined>;
 
@@ -185,7 +185,7 @@ export default function ChangePasswordScreen() {
             if (isRecovery) router.replace('/');
             else router.back();
         } catch (e: any) {
-            showAlert('Error', e?.message ?? 'No se pudo actualizar la contraseña');
+            showAlert('Error', authErrorMessage(e, 'No se pudo actualizar la contraseña'));
         } finally {
             setLoading(false);
         }
